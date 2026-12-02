@@ -47,6 +47,12 @@ pub fn build(b: *std.Build) void {
         .flags = zip_cflags,
     });
 
+    const archive_mod = b.addModule("parabellum_archive", .{
+        .root_source_file = b.path("zip_archive/archive.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
     const media_ir_mod = b.addModule("media_ir", .{
         .root_source_file = b.path("media_ir/mod.zig"),
         .target = target,
@@ -93,6 +99,11 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         .link_libc = true,
     });
+    const platform_linux_mod = b.addModule("parabellum_platform_linux", .{
+        .root_source_file = b.path("platform/src/linux/mod.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
     const crypto_mod = b.addModule("parabellum_crypto", .{
         .root_source_file = b.path("crypto/src/root.zig"),
         .target = target,
@@ -114,11 +125,30 @@ pub fn build(b: *std.Build) void {
     });
     mfa_mod.addImport("parabellum_crypto", crypto_mod);
 
+    const wal_mod = b.addModule("parabellum_wal", .{
+        .root_source_file = b.path("wal/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    const cas_mod = b.addModule("parabellum_cas", .{
+        .root_source_file = b.path("cas/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    const lsm_mod = b.addModule("parabellum_lsm", .{
+        .root_source_file = b.path("lsm/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
     const test_step = b.step("test", "Run all parabellum-libs unit tests");
     const mods = [_]*std.Build.Module{
         sql_mod,
         sqlite_mod,
         zip_mod,
+        archive_mod,
         media_ir_mod,
         isobmff_mod,
         ebml_mod,
@@ -128,9 +158,13 @@ pub fn build(b: *std.Build) void {
         vfs_mod,
         yaml_mod,
         platform_mod,
+        platform_linux_mod,
         crypto_mod,
         otp_mod,
         mfa_mod,
+        wal_mod,
+        cas_mod,
+        lsm_mod,
     };
     for (mods) |m| {
         const t = b.addTest(.{ .root_module = m });

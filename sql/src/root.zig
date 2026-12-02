@@ -1,6 +1,8 @@
 pub const ast = @import("ast.zig");
 pub const dialect = @import("dialect.zig");
 pub const compiler = @import("compiler.zig");
+pub const fingerprint = @import("fingerprint.zig");
+pub const wire = @import("wire.zig");
 
 pub const SqlValue = ast.SqlValue;
 pub const CmpOp = ast.CmpOp;
@@ -27,7 +29,17 @@ pub const compileInsert = compiler.compileInsert;
 pub const compileUpdate = compiler.compileUpdate;
 pub const compileDelete = compiler.compileDelete;
 
+pub const fingerprintSql = fingerprint.fingerprint;
+pub const DbSystem = wire.DbSystem;
+pub const WireQuery = wire.WireQuery;
+pub const SqlWireEvent = wire.SqlWireEvent;
+
 const std = @import("std");
+
+test {
+    _ = fingerprint;
+    _ = wire;
+}
 
 test "ARCH-009D: compile SelectQuery across dialect capability configs" {
     const testing = std.testing;

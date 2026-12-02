@@ -7,6 +7,9 @@ pub const aead = @import("aead.zig");
 pub const kem = @import("kem.zig");
 pub const sign = @import("sign.zig");
 pub const encoding = @import("encoding.zig");
+pub const hash_chain = @import("hash_chain.zig");
+pub const sealed_box = @import("sealed_box.zig");
+pub const noise_xx = @import("noise_xx.zig");
 
 pub const secureZero = hygiene.secureZero;
 pub const constantTimeEql = hygiene.constantTimeEql;

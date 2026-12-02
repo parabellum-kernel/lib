@@ -24,5 +24,8 @@
         "crypto",
         "otp",
         "mfa",
+        "wal",
+        "cas",
+        "lsm",
     },
 }

@@ -12,6 +12,10 @@ pub const ContainerFamily = types.ContainerFamily;
 pub const FormatId = types.FormatId;
 pub const MagicInfo = types.MagicInfo;
 pub const RECOMMENDED_HEADER_BYTES = types.RECOMMENDED_HEADER_BYTES;
+pub const ImageFormat = image_font.ImageFormat;
+pub const ImageInfo = image_font.ImageInfo;
+pub const sniffImageFormat = image_font.sniffImageFormat;
+pub const parseImageHeader = image_font.parseImageHeader;
 
 /// Inspects the leading bytes of a file/stream (`buf`, anchored at offset `0x00`)
 /// and returns its `MagicInfo` classification (`mime_type`, `extension`, `category`, `family`, `description`).
@@ -83,5 +87,9 @@ test "tika detects video, image, archive, and executable signatures" {
     try std.testing.expectEqual(Category.archive, zip_info.category);
 
     try std.testing.expectEqual(FormatId.unknown, detect(&.{0x00}).id);
+}
+
+test {
+    _ = image_font;
 }
 

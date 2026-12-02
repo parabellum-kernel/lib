@@ -216,3 +216,110 @@ pub fn detect(buf: []const u8) ?MagicInfo {
 
     return null;
 }
+
+pub const ImageFormat = enum(u8) {
+    unknown = 0,
+    jpeg = 1,
+    png = 2,
+    webp = 3,
+};
+
+pub const ImageInfo = struct {
+    format: ImageFormat,
+    width: u32,
+    height: u32,
+};
+
+/// Lightweight magic-byte sniffer for PNG, JPEG, and WebP.
+pub fn sniffImageFormat(bytes: []const u8) ImageFormat {
+    if (bytes.len >= 8 and std.mem.eql(u8, bytes[0..8], "\x89PNG\r\n\x1a\n")) return .png;
+    if (bytes.len >= 3 and bytes[0] == 0xFF and bytes[1] == 0xD8 and bytes[2] == 0xFF) return .jpeg;
+    if (bytes.len >= 12 and std.mem.eql(u8, bytes[0..4], "RIFF") and std.mem.eql(u8, bytes[8..12], "WEBP")) return .webp;
+    return .unknown;
+}
+
+/// Zero-allocation header dimension parser for PNG, JPEG, and WebP.
+pub fn parseImageHeader(bytes: []const u8) error{ UnsupportedFormat, InvalidImage }!ImageInfo {
+    const fmt = sniffImageFormat(bytes);
+    switch (fmt) {
+        .png => {
+            if (bytes.len < 24) return error.InvalidImage;
+            if (!std.mem.eql(u8, bytes[12..16], "IHDR")) return error.InvalidImage;
+            const w = std.mem.readInt(u32, bytes[16..20], .big);
+            const h = std.mem.readInt(u32, bytes[20..24], .big);
+            if (w == 0 or h == 0) return error.InvalidImage;
+            return .{ .format = .png, .width = w, .height = h };
+        },
+        .jpeg => {
+            var pos: usize = 2;
+            while (pos + 4 <= bytes.len) {
+                if (bytes[pos] != 0xFF) return error.InvalidImage;
+                while (pos < bytes.len and bytes[pos] == 0xFF) pos += 1;
+                if (pos >= bytes.len) break;
+                const marker = bytes[pos];
+                pos += 1;
+                if (marker == 0xD9 or marker == 0xDA) break; // EOI or SOS
+                if (pos + 2 > bytes.len) return error.InvalidImage;
+                const seg_len = std.mem.readInt(u16, bytes[pos..][0..2], .big);
+                if (seg_len < 2 or pos + seg_len > bytes.len) return error.InvalidImage;
+                const is_sof = (marker >= 0xC0 and marker <= 0xC3) or
+                    (marker >= 0xC5 and marker <= 0xC7) or
+                    (marker >= 0xC9 and marker <= 0xCB) or
+                    (marker >= 0xCD and marker <= 0xCF);
+                if (is_sof) {
+                    if (seg_len < 7) return error.InvalidImage;
+                    const h = std.mem.readInt(u16, bytes[pos + 3 ..][0..2], .big);
+                    const w = std.mem.readInt(u16, bytes[pos + 5 ..][0..2], .big);
+                    return .{ .format = .jpeg, .width = w, .height = h };
+                }
+                pos += seg_len;
+            }
+            return error.InvalidImage;
+        },
+        .webp => {
+            if (bytes.len < 30) return error.InvalidImage;
+            const chunk_id = bytes[12..16];
+            if (std.mem.eql(u8, chunk_id, "VP8X")) {
+                const w: u32 = 1 + (@as(u32, bytes[24]) | (@as(u32, bytes[25]) << 8) | (@as(u32, bytes[26]) << 16));
+                const h: u32 = 1 + (@as(u32, bytes[27]) | (@as(u32, bytes[28]) << 8) | (@as(u32, bytes[29]) << 16));
+                return .{ .format = .webp, .width = w, .height = h };
+            } else if (std.mem.eql(u8, chunk_id, "VP8 ")) {
+                const w = std.mem.readInt(u16, bytes[26..28], .little) & 0x3FFF;
+                const h = std.mem.readInt(u16, bytes[28..30], .little) & 0x3FFF;
+                return .{ .format = .webp, .width = w, .height = h };
+            }
+            return error.InvalidImage;
+        },
+        .unknown => return error.UnsupportedFormat,
+    }
+}
+
+test "parseImageHeader parses PNG, JPEG, and WebP dimensions" {
+    var png_hdr: [24]u8 = @splat(0);
+    @memcpy(png_hdr[0..8], "\x89PNG\r\n\x1a\n");
+    @memcpy(png_hdr[12..16], "IHDR");
+    std.mem.writeInt(u32, png_hdr[16..20], 1080, .big);
+    std.mem.writeInt(u32, png_hdr[20..24], 1920, .big);
+
+    const png_info = try parseImageHeader(&png_hdr);
+    try std.testing.expectEqual(ImageFormat.png, png_info.format);
+    try std.testing.expectEqual(@as(u32, 1080), png_info.width);
+    try std.testing.expectEqual(@as(u32, 1920), png_info.height);
+
+    // Minimal JPEG with SOF0 (0xFF 0xC0)
+    const jpeg_hdr = [_]u8{
+        0xFF, 0xD8, // SOI
+        0xFF, 0xC0, // SOF0
+        0x00, 0x0B, // length = 11
+        0x08, // precision
+        0x02, 0xD0, // height = 720
+        0x05, 0x00, // width = 1280
+        0x03, 0x01, 0x11, 0x00,
+    };
+    const jpg_info = try parseImageHeader(&jpeg_hdr);
+    try std.testing.expectEqual(ImageFormat.jpeg, jpg_info.format);
+    try std.testing.expectEqual(@as(u32, 1280), jpg_info.width);
+    try std.testing.expectEqual(@as(u32, 720), jpg_info.height);
+
+    try std.testing.expectError(error.UnsupportedFormat, parseImageHeader("not-an-image"));
+}

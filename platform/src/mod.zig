@@ -4,6 +4,7 @@ pub const app_paths = @import("app_paths.zig");
 pub const io = @import("io.zig");
 pub const process = @import("process.zig");
 pub const random_access = @import("random_access.zig");
+pub const linux = @import("linux/mod.zig");
 
 pub const PlatformFs = fs.PlatformFs;
 pub const PlatformEnv = env.PlatformEnv;
