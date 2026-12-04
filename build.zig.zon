@@ -27,5 +27,8 @@
         "wal",
         "cas",
         "lsm",
+        "ip",
+        "cidr",
+        "acl",
     },
 }

@@ -143,6 +143,27 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
+    const ip_mod = b.addModule("parabellum_ip", .{
+        .root_source_file = b.path("ip/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    const cidr_mod = b.addModule("parabellum_cidr", .{
+        .root_source_file = b.path("cidr/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    cidr_mod.addImport("parabellum_ip", ip_mod);
+
+    const acl_mod = b.addModule("parabellum_acl", .{
+        .root_source_file = b.path("acl/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    acl_mod.addImport("parabellum_ip", ip_mod);
+    acl_mod.addImport("parabellum_cidr", cidr_mod);
+
     const test_step = b.step("test", "Run all parabellum-libs unit tests");
     const mods = [_]*std.Build.Module{
         sql_mod,
@@ -165,6 +186,9 @@ pub fn build(b: *std.Build) void {
         wal_mod,
         cas_mod,
         lsm_mod,
+        ip_mod,
+        cidr_mod,
+        acl_mod,
     };
     for (mods) |m| {
         const t = b.addTest(.{ .root_module = m });
