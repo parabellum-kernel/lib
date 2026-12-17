@@ -31,5 +31,6 @@
         "cidr",
         "acl",
         "telemetry",
+        "streaming",
     },
 }

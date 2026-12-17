@@ -170,6 +170,13 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
+    const streaming_mod = b.addModule("parabellum_streaming", .{
+        .root_source_file = b.path("streaming/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    streaming_mod.addImport("parabellum_crypto", crypto_mod);
+
     const test_step = b.step("test", "Run all parabellum-libs unit tests");
     const mods = [_]*std.Build.Module{
         sql_mod,
@@ -196,6 +203,7 @@ pub fn build(b: *std.Build) void {
         cidr_mod,
         acl_mod,
         telemetry_mod,
+        streaming_mod,
     };
     for (mods) |m| {
         const t = b.addTest(.{ .root_module = m });
