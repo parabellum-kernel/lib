@@ -177,6 +177,39 @@ pub fn build(b: *std.Build) void {
     });
     streaming_mod.addImport("parabellum_crypto", crypto_mod);
 
+    const osi_mod = b.addModule("parabellum_osi", .{
+        .root_source_file = b.path("osi/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    osi_mod.addImport("parabellum_ip", ip_mod);
+
+    const redactor_mod = b.addModule("parabellum_redactor", .{
+        .root_source_file = b.path("redactor/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    const pcapng_mod = b.addModule("parabellum_pcapng", .{
+        .root_source_file = b.path("pcapng/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    pcapng_mod.addImport("parabellum_osi", osi_mod);
+
+    const har_mod = b.addModule("parabellum_har", .{
+        .root_source_file = b.path("har/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    const net_capture_mod = b.addModule("parabellum_net_capture", .{
+        .root_source_file = b.path("net_capture/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    net_capture_mod.addImport("parabellum_osi", osi_mod);
+
     const test_step = b.step("test", "Run all parabellum-libs unit tests");
     const mods = [_]*std.Build.Module{
         sql_mod,
@@ -204,6 +237,11 @@ pub fn build(b: *std.Build) void {
         acl_mod,
         telemetry_mod,
         streaming_mod,
+        osi_mod,
+        redactor_mod,
+        pcapng_mod,
+        har_mod,
+        net_capture_mod,
     };
     for (mods) |m| {
         const t = b.addTest(.{ .root_module = m });
