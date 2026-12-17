@@ -210,6 +210,35 @@ pub fn build(b: *std.Build) void {
     });
     net_capture_mod.addImport("parabellum_osi", osi_mod);
 
+    const http_mod = b.addModule("parabellum_http", .{
+        .root_source_file = b.path("http/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    const http1_mod = b.addModule("parabellum_http1", .{
+        .root_source_file = b.path("http1/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    http1_mod.addImport("parabellum_osi", osi_mod);
+    http1_mod.addImport("parabellum_http", http_mod);
+
+    const http2_mod = b.addModule("parabellum_http2", .{
+        .root_source_file = b.path("http2/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    http2_mod.addImport("parabellum_osi", osi_mod);
+    http2_mod.addImport("parabellum_http", http_mod);
+
+    const ws_sse_mod = b.addModule("parabellum_ws_sse", .{
+        .root_source_file = b.path("ws_sse/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    ws_sse_mod.addImport("parabellum_osi", osi_mod);
+
     const test_step = b.step("test", "Run all parabellum-libs unit tests");
     const mods = [_]*std.Build.Module{
         sql_mod,
@@ -242,6 +271,10 @@ pub fn build(b: *std.Build) void {
         pcapng_mod,
         har_mod,
         net_capture_mod,
+        http_mod,
+        http1_mod,
+        http2_mod,
+        ws_sse_mod,
     };
     for (mods) |m| {
         const t = b.addTest(.{ .root_module = m });
