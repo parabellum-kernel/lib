@@ -164,6 +164,12 @@ pub fn build(b: *std.Build) void {
     acl_mod.addImport("parabellum_ip", ip_mod);
     acl_mod.addImport("parabellum_cidr", cidr_mod);
 
+    const telemetry_mod = b.addModule("parabellum_telemetry", .{
+        .root_source_file = b.path("telemetry/src/root.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
     const test_step = b.step("test", "Run all parabellum-libs unit tests");
     const mods = [_]*std.Build.Module{
         sql_mod,
@@ -189,6 +195,7 @@ pub fn build(b: *std.Build) void {
         ip_mod,
         cidr_mod,
         acl_mod,
+        telemetry_mod,
     };
     for (mods) |m| {
         const t = b.addTest(.{ .root_module = m });
